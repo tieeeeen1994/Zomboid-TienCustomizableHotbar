@@ -101,13 +101,30 @@ function Mod.SaveSettings()
     writer:close()
 end
 
+-- Looked up once they exist: getTexture is a name lookup, and the bar draws every frame.
+local circleTexture, equippedTexture
 local function circle()
-    return getTexture("media/ui/circle.png")
+    circleTexture = circleTexture or getTexture("media/ui/circle.png")
+    return circleTexture
 end
 
 local function equippedIcon()
-    return getTexture("media/ui/icon.png")
+    equippedTexture = equippedTexture or getTexture("media/ui/icon.png")
+    return equippedTexture
 end
+
+-- Script items by full type, for the icon of a slot whose item is not on the player (one lookup per type, not per frame).
+local scriptItems = {}
+local function scriptItem(fullType)
+    local script = scriptItems[fullType]
+    if script == nil then
+        script = Mod.ScriptItem(fullType) or false
+        scriptItems[fullType] = script
+    end
+    return script or nil
+end
+-- A slot with no cache entry yet: one shared empty entry, so the per-button label cache below can key on it.
+local NO_ENTRY = {}
 
 local function truncate(text, width, font)
     local tm = getTextManager()
@@ -179,7 +196,7 @@ local function drawIcon(element, slot, item, cx, cy, scale, maxSize, alpha)
         element:drawItemIcon(item, cx - size / 2, cy - size / 2, alpha, size, size)
         return
     end
-    local script = Mod.ScriptItem(slot.type)
+    local script = scriptItem(slot.type)
     if script then
         element:drawScriptItemIcon(script, cx - size / 2, cy - size / 2, alpha, size, size)
     end
@@ -233,7 +250,7 @@ function SlotButton:render()
         return
     end
 
-    local entry = self.slot and bar.cache[self.slot] or {}
+    local entry = self.slot and bar.cache[self.slot] or NO_ENTRY
     local item = dropped or entry.item
     local alpha = item and 1 or 0.25
     drawIcon(self, self.slot, item, self.width / 2, cell / 2, scale, cell - 4, alpha)
@@ -265,8 +282,15 @@ function SlotButton:render()
         self:drawText(self.keyText, 3, 1, 1, 1, 1, 1, UIFont.Small)
     end
     if Mod.settings.labels then
-        local name = item and item:getDisplayName() or Mod.SlotName(self.slot)
-        self:drawTextCentre(truncate(name, self.width - 4, UIFont.Small), self.width / 2, cell, 1, 1, 1, math.max(alpha, 0.5), UIFont.Small)
+        -- The name and its cut to the slot's width, worked out again with each cache refresh (a new entry every
+        -- CACHE_MS) instead of every frame: getDisplayName builds a string and truncate measures it letter by letter.
+        local label = self.tchLabel
+        if not label or label.entry ~= entry or label.item ~= item or label.width ~= self.width then
+            local name = item and item:getDisplayName() or Mod.SlotName(self.slot)
+            label = { entry = entry, item = item, width = self.width, text = truncate(name, self.width - 4, UIFont.Small) }
+            self.tchLabel = label
+        end
+        self:drawTextCentre(label.text, self.width / 2, cell, 1, 1, 1, math.max(alpha, 0.5), UIFont.Small)
     end
 end
 

@@ -292,7 +292,13 @@ local function shiftedDraws(hotbar)
 end
 
 local function beginShift(hotbar)
-    local saved = { width = hotbar.width, own = {} }
+    -- one table per hotbar, reused every frame (render is never re-entered)
+    local saved = hotbar.tchSaved
+    if not saved then
+        saved = { own = {} }
+        hotbar.tchSaved = saved
+    end
+    saved.width = hotbar.width
     for name, wrapper in pairs(shiftedDraws(hotbar)) do
         saved.own[name] = rawget(hotbar, name) or false
         hotbar[name] = wrapper
