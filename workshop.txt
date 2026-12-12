@@ -39,5 +39,7 @@ description=[*]Replaces [b]Reorder The Hotbar[/b]: don't use both.
 description=[/list]
 description=
 description=Build 42 only. It uses the game's own timed actions, so it works in multiplayer like the vanilla hotbar. Slots are saved with the character; the bars' look, positions and buttons on your computer.
+description=
+description=[url=https://ko-fi.com/tieeeeen1994][img]https://i.imgur.com/30OK0zE.png[/img][/url]
 tags=Build 42;Interface
 visibility=public
